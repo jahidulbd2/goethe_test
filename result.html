@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Result — Goethe A2 Hören</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <a href="index.html" class="logo">
+        <div class="logo-icon">G</div>
+        <span>Goethe A2 Hören</span>
+      </a>
+      <nav class="nav">
+        <a href="index.html">হোম</a>
+        <a href="test.html">পরীক্ষা</a>
+        <a href="admin.html">Admin</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="noResult" class="card empty-state hidden">
+      <p>কোনো Result পাওয়া যায়নি।</p>
+      <a href="test.html" class="btn btn-primary mt-2">পরীক্ষা দিন</a>
+    </div>
+
+    <div id="resultContent" class="hidden">
+      <div class="score-card">
+        <div class="score-value" id="scoreValue">0/0</div>
+        <div class="score-label" id="scoreLabel">Your Score</div>
+        <div style="margin-top: 1rem; font-size: 1.25rem;" id="percentage"></div>
+        <div class="text-sm" style="opacity:0.85; margin-top:0.5rem;" id="resultMeta"></div>
+      </div>
+
+      <h2 class="page-title" style="font-size: 1.35rem;">বিস্তারিত রিভিউ</h2>
+      <p class="page-subtitle">প্রতিটি প্রশ্নের উত্তর ও ব্যাখ্যা দেখুন। ভুল প্রশ্নে অডিও আবার শুনতে পারবেন।</p>
+
+      <div class="table-wrap mb-2">
+        <table>
+          <thead>
+            <tr>
+              <th>প্রশ্ন</th>
+              <th>ধরন</th>
+              <th>তোমার উত্তর</th>
+              <th>সঠিক উত্তর</th>
+              <th>ফলাফল</th>
+            </tr>
+          </thead>
+          <tbody id="summaryTable"></tbody>
+        </table>
+      </div>
+
+      <div id="detailedReview"></div>
+
+      <div class="flex gap-2 mt-3" style="flex-wrap: wrap;">
+        <a href="test.html" class="btn btn-primary">আবার পরীক্ষা দিন</a>
+        <a href="index.html" class="btn btn-outline">হোমে ফিরে যান</a>
+      </div>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="container" style="text-align:center;padding:1rem;">
+      <p class="text-sm text-muted">© 2026 · Developed by <strong>জাহিদুল হক</strong></p>
+    </div>
+  </footer>
+
+
+  <script src="js/storage.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      var raw = null;
+      try { raw = localStorage.getItem('goethe_a2_result'); } catch (e) {}
+      if (!raw) {
+        try { raw = sessionStorage.getItem('goethe_a2_result'); } catch (e) {}
+      }
+
+      if (!raw) {
+        document.getElementById('noResult').classList.remove('hidden');
+        return;
+      }
+
+      var data;
+      try {
+        data = JSON.parse(raw);
+      } catch (e) {
+        console.error(e);
+        document.getElementById('noResult').classList.remove('hidden');
+        return;
+      }
+
+      if (!data || !data.results) {
+        document.getElementById('noResult').classList.remove('hidden');
+        return;
+      }
+
+      try {
+        renderResult(data);
+      } catch (err) {
+        console.error(err);
+        // still show score if possible
+        try {
+          document.getElementById('noResult').classList.add('hidden');
+          document.getElementById('resultContent').classList.remove('hidden');
+          document.getElementById('scoreValue').textContent = (data.score || 0) + ' / ' + (data.total || 0);
+          document.getElementById('percentage').textContent = (data.percentage || 0) + '%';
+          document.getElementById('resultMeta').textContent = 'Detail load error: ' + (err.message || err);
+        } catch (e2) {
+          document.getElementById('noResult').classList.remove('hidden');
+        }
+      }
+    });
+
+    function renderResult(data) {
+      document.getElementById('noResult').classList.add('hidden');
+      document.getElementById('resultContent').classList.remove('hidden');
+      document.getElementById('scoreValue').textContent = data.score + ' / ' + data.total;
+      document.getElementById('scoreLabel').textContent = data.isPreview ? 'Preview Score' : 'Your Score';
+      document.getElementById('percentage').textContent = data.percentage + '%';
+      document.getElementById('resultMeta').textContent =
+        (data.modelltestTitle || '') + ' · Teil ' + data.teil + ' · ' +
+        (data.submittedAt ? new Date(data.submittedAt).toLocaleString('bn-BD') : '');
+
+      var tbody = document.getElementById('summaryTable');
+      tbody.innerHTML = (data.results || []).map(function(r, i) {
+        if (r.type === 'matching') {
+          var userStr = (r.detail || []).map(function(d) { return d.person + '=' + (d.userAnswer || '—'); }).join(', ');
+          var correctStr = (r.detail || []).map(function(d) { return d.person + '=' + (d.correctAnswer || '—'); }).join(', ');
+          return '<tr><td>Q' + (i + 1) + '</td><td><span class="badge badge-info">Matching</span></td>' +
+            '<td class="text-sm">' + escapeHtml(userStr) + '</td><td class="text-sm">' + escapeHtml(correctStr) + '</td>' +
+            '<td>' + (r.isCorrect ? '<span class="badge badge-success">✅ All Correct</span>' :
+              '<span class="badge badge-error">❌ ' + r.partialScore + '/' + r.totalPersons + '</span>') + '</td></tr>';
+        }
+        if (r.type === 'jaNeinSet' || r.type === 'mcqSet' || r.type === 'abcSet') {
+          var badge = (r.type === 'mcqSet' || r.type === 'abcSet') ? 'a/b/c Set' : 'Ja/Nein';
+          return '<tr><td>Q' + (i + 1) + '</td><td><span class="badge badge-info">' + badge + '</span></td>' +
+            '<td colspan="2" class="text-sm">' + r.partialScore + ' / ' + r.totalScored + ' সঠিক</td>' +
+            '<td>' + (r.isCorrect ? '<span class="badge badge-success">✅ All Correct</span>' :
+              '<span class="badge badge-error">❌ ' + r.partialScore + '/' + r.totalScored + '</span>') + '</td></tr>';
+        }
+        return '<tr><td>Q' + (i + 1) + '</td><td>' + (r.type === 'abc' ? 'a/b/c' : 'MCQ') + '</td>' +
+          '<td>' + (r.userAnswer || '—') + '</td><td>' + (r.correctAnswer || '—') + '</td>' +
+          '<td>' + (r.isCorrect ? '<span class="badge badge-success">✅ Correct</span>' :
+            '<span class="badge badge-error">❌ Wrong</span>') + '</td></tr>';
+      }).join('');
+
+      var review = document.getElementById('detailedReview');
+      review.innerHTML = (data.results || []).map(function(r, i) {
+        var q = r.question || {};
+        var cls = r.isCorrect ? 'correct' : 'wrong';
+
+        if (r.type === 'jaNeinSet' || r.type === 'mcqSet' || r.type === 'abcSet') {
+          var itemsHtml = '';
+          (r.detail || []).forEach(function(d) {
+            var it = d.item || {};
+            var label = (r.type === 'mcqSet' || r.type === 'abcSet')
+              ? ('Nr. ' + (it.number || ''))
+              : (d.isBeispiel ? 'Beispiel' : ('Nr. ' + (it.number || '')));
+            itemsHtml += '<div class="review-item ' + (d.isBeispiel ? '' : (d.isCorrect ? 'correct' : 'wrong')) + '" style="margin-bottom:0.75rem;">';
+            itemsHtml += '<div class="review-header"><strong>' + escapeHtml(label) + '</strong>';
+            if (d.isBeispiel) itemsHtml += '<span class="badge badge-info">উদাহরণ</span>';
+            else itemsHtml += d.isCorrect ? '<span class="badge badge-success">✅ Correct</span>' : '<span class="badge badge-error">❌ Wrong</span>';
+            itemsHtml += '</div>';
+            itemsHtml += '<p>' + escapeHtml(it.text || '') + '</p>';
+            if (r.type === 'mcqSet' && it.options) {
+              itemsHtml += '<p class="text-sm">Options: a) ' + escapeHtml(it.options.a || '') +
+                ' | b) ' + escapeHtml(it.options.b || '') +
+                ' | c) ' + escapeHtml(it.options.c || '') + '</p>';
+            }
+            itemsHtml += '<p><strong>তোমার উত্তর:</strong> ' + (d.userAnswer || '—') +
+              ' &nbsp; <strong>সঠিক:</strong> ' + (d.correctAnswer || '—') + '</p></div>';
+          });
+          return '<div class="review-item ' + cls + '">' +
+            '<div class="review-header"><strong>' + (r.type === 'abcSet' ? 'Teil 3 — a/b/c' : (r.type === 'mcqSet' ? 'Teil 1 — a/b/c' : 'Teil 4 — Ja/Nein')) + '</strong>' +
+              (r.isCorrect ? '<span class="badge badge-success">✅ All Correct</span>' :
+                '<span class="badge badge-error">❌ ' + r.partialScore + '/' + r.totalScored + '</span>') +
+            '</div>' +
+            (q.text ? '<div class="question-text">' + escapeHtml(q.text) + '</div>' : '') +
+            itemsHtml +
+            (q.explanation ? '<p class="mt-1" style="background:#f0f7ff;padding:0.75rem;border-radius:8px;"><strong>ব্যাখ্যা:</strong> ' + escapeHtml(q.explanation) + '</p>' : '') +
+          '</div>';
+        }
+
+        if (r.type === 'matching') {
+          var tableHtml = '<div style="overflow-x:auto;margin:1rem 0;"><table style="width:100%;border-collapse:collapse;min-width:400px;font-size:0.9rem;">';
+          tableHtml += '<tr style="background:var(--goethe-blue);color:white;"><th style="padding:0.5rem;border:1px solid #ccc;">Person</th>';
+          (r.detail || []).forEach(function(d) {
+            tableHtml += '<th style="padding:0.5rem;border:1px solid #ccc;">' + escapeHtml(d.person) + '</th>';
+          });
+          tableHtml += '</tr><tr><td style="padding:0.5rem;font-weight:600;background:#f0f4f8;border:1px solid #ccc;">তোমার</td>';
+          (r.detail || []).forEach(function(d) {
+            var color = d.isCorrect ? 'var(--goethe-success)' : 'var(--goethe-error)';
+            tableHtml += '<td style="padding:0.5rem;text-align:center;border:1px solid #ccc;color:' + color + ';font-weight:700;">' + (d.userAnswer || '—') + '</td>';
+          });
+          tableHtml += '</tr><tr><td style="padding:0.5rem;font-weight:600;background:#f0f4f8;border:1px solid #ccc;">সঠিক</td>';
+          (r.detail || []).forEach(function(d) {
+            tableHtml += '<td style="padding:0.5rem;text-align:center;border:1px solid #ccc;font-weight:700;">' + (d.correctAnswer || '—') + '</td>';
+          });
+          tableHtml += '</tr></table></div>';
+          return '<div class="review-item ' + cls + '">' +
+            '<div class="review-header"><strong>প্রশ্ন ' + (i + 1) + ' (Matching)</strong>' +
+              (r.isCorrect ? '<span class="badge badge-success">✅ All Correct</span>' :
+                '<span class="badge badge-error">❌ ' + r.partialScore + '/' + r.totalPersons + '</span>') +
+            '</div><div class="question-text">' + escapeHtml(q.text || '') + '</div>' + tableHtml +
+            (q.explanation ? '<p class="mt-1" style="background:#f0f7ff;padding:0.75rem;border-radius:8px;"><strong>ব্যাখ্যা:</strong> ' + escapeHtml(q.explanation) + '</p>' : '') +
+          '</div>';
+        }
+
+        return '<div class="review-item ' + cls + '">' +
+          '<div class="review-header"><strong>প্রশ্ন ' + (i + 1) + '</strong>' +
+            (r.isCorrect ? '<span class="badge badge-success">✅ Correct</span>' : '<span class="badge badge-error">❌ Wrong</span>') +
+          '</div><div class="question-text">' + escapeHtml(q.text || '') + '</div>' +
+          '<div class="mt-1">' +
+            '<p><strong>তোমার উত্তর:</strong> ' + (r.userAnswer ? (r.userAnswer + ' — ' + escapeHtml((q.options && q.options[r.userAnswer]) || '')) : '<em>উত্তর দেননি</em>') + '</p>' +
+            '<p><strong>সঠিক উত্তর:</strong> ' + (r.correctAnswer || '—') + ' — ' + escapeHtml((q.options && q.options[r.correctAnswer]) || '') + '</p>' +
+            (q.explanation ? '<p class="mt-1" style="background:#f0f7ff;padding:0.75rem;border-radius:8px;"><strong>ব্যাখ্যা:</strong> ' + escapeHtml(q.explanation) + '</p>' : '') +
+          '</div></div>';
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+  </script>
+</body>
+</html>

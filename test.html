@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>পরীক্ষা — Goethe A2 Hören</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <a href="index.html" class="logo">
+        <div class="logo-icon">G</div>
+        <span>Goethe A2 Hören</span>
+      </a>
+      <nav class="nav">
+        <a href="index.html">হোম</a>
+        <a href="test.html" class="active">পরীক্ষা</a>
+        <a href="admin.html">Admin</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- SELECT SCREEN: Teil first → then Modelltests -->
+    <div id="selectScreen">
+      <h1 class="page-title">পরীক্ষা শুরু করুন</h1>
+      <p class="page-subtitle">আগে Teil নির্বাচন করুন, তারপর Modelltest বেছে নিন</p>
+
+      <div class="card" style="max-width: 520px;">
+        <div class="form-group">
+          <label>১. Teil নির্বাচন করুন *</label>
+          <select id="selectTeil" class="form-control">
+            <option value="">-- Teil বেছে নিন --</option>
+            <option value="1">Teil 1</option>
+            <option value="2">Teil 2</option>
+            <option value="3">Teil 3</option>
+            <option value="4">Teil 4</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>২. Modelltest নির্বাচন করুন *</label>
+          <select id="selectMt" class="form-control" disabled>
+            <option value="">আগে Teil নির্বাচন করুন</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>সময় (মিনিট)</label>
+          <input type="number" id="selectTimer" class="form-control" value="15" min="5" max="60">
+        </div>
+        <button id="btnStartExam" class="btn btn-primary w-full" disabled>পরীক্ষা শুরু করুন</button>
+      </div>
+
+      <div id="noTestsMsg" class="card empty-state mt-2 hidden" style="max-width: 520px;">
+        <p>এই Teil-এ কোনো Modelltest নেই। Admin Panel থেকে তৈরি করুন।</p>
+        <a href="admin.html" class="btn btn-outline mt-2">Admin Panel এ যান</a>
+      </div>
+    </div>
+
+    <!-- EXAM SCREEN -->
+    <div id="examScreen" class="hidden">
+      <div class="exam-header">
+        <div>
+          <strong id="examTitle">Modelltest</strong>
+          <span class="text-muted text-sm" id="examTeil">Teil 1</span>
+        </div>
+        <div class="timer" id="timerDisplay">15:00</div>
+        <div class="text-sm">
+          প্রশ্ন <span id="currentQNum">1</span> / <span id="totalQNum">0</span>
+        </div>
+      </div>
+
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+      </div>
+
+      <div id="questionArea" class="question-card"></div>
+
+      <div class="nav-buttons">
+        <button id="btnPrev" class="btn btn-outline" disabled>← Previous</button>
+        <div class="flex gap-1">
+          <button id="btnNext" class="btn btn-primary">Next →</button>
+          <button id="btnSubmit" class="btn btn-accent hidden">Submit Test</button>
+        </div>
+      </div>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="container" style="text-align:center;padding:1rem;">
+      <p class="text-sm text-muted">© 2026 · Developed by <strong>জাহিদুল হক</strong></p>
+    </div>
+  </footer>
+
+
+  <script src="js/storage.js"></script>
+  <script src="js/test.js"></script>
+</body>
+</html>

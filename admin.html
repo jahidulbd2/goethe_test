@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel — Goethe A2 Hören</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    .person-row { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; }
+    .person-row input { flex: 1; min-width: 120px; }
+    .person-row select { width: 70px; }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <a href="index.html" class="logo">
+        <div class="logo-icon">G</div>
+        <span>Goethe A2 Hören</span>
+      </a>
+      <nav class="nav">
+        <a href="index.html">হোম</a>
+        <a href="test.html">পরীক্ষা</a>
+        <a href="admin.html" class="active">Admin</a>
+        <button id="btnLogout" class="hidden">Logout</button>
+      </nav>
+    </div>
+  </header>
+
+  <div id="loginScreen" class="container">
+    <div class="card login-box">
+      <h2>Admin Login</h2>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="adminPass" class="form-control" placeholder="Enter admin password">
+      </div>
+      <button id="btnLogin" class="btn btn-primary w-full">Login</button>
+      <p class="text-center text-muted text-sm mt-2">Default: admin123</p>
+    </div>
+  </div>
+
+  <div id="adminScreen" class="container hidden">
+    <div class="admin-layout">
+      <aside class="sidebar">
+        <div class="sidebar-title">ম্যানেজমেন্ট</div>
+        <ul class="sidebar-menu">
+          <li><button class="active" data-view="modelltests">Modelltests</button></li>
+          <li><button data-view="backup">Backup / Restore</button></li>
+          <li><button data-view="settings">Settings</button></li>
+        </ul>
+        <div class="sidebar-title mt-2">লিংক</div>
+        <ul class="sidebar-menu">
+          <li><a href="test.html">Student Test</a></li>
+          <li><a href="index.html">Home</a></li>
+        </ul>
+      </aside>
+
+      <div>
+        <div id="view-modelltests">
+          <div class="flex-between mb-2" style="flex-wrap:wrap;gap:1rem;">
+            <div>
+              <h1 class="page-title">Modelltest Manager</h1>
+              <p class="page-subtitle" style="margin-bottom:0;">Teil নির্বাচন → Modelltest যোগ করুন</p>
+            </div>
+          </div>
+          <div class="card mb-2" style="display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-end;">
+            <div class="form-group" style="margin-bottom:0;min-width:200px;">
+              <label>Teil নির্বাচন *</label>
+              <select id="adminTeilSelect" class="form-control">
+                <option value="1">Teil 1 (Description + 5 প্রশ্ন)</option>
+                <option value="2">Teil 2 (Matching a–i)</option>
+                <option value="3">Teil 3 (5 প্রশ্ন: ছবি+অডিও+a/b/c)</option>
+                <option value="4">Teil 4 (Beispiel + 5 Ja/Nein)</option>
+              </select>
+            </div>
+            <button id="btnNewModelltest" class="btn btn-primary">+ নতুন Modelltest</button>
+          </div>
+          <div id="modelltestList" class="card-grid"></div>
+        </div>
+
+        <div id="view-questions" class="hidden">
+          <div class="flex-between mb-2" style="flex-wrap:wrap;gap:1rem;">
+            <div>
+              <button id="btnBackToList" class="btn btn-outline btn-sm">← ফিরে যান</button>
+              <h1 class="page-title mt-1" id="currentMtTitle">Modelltest</h1>
+              <p class="text-muted text-sm" id="currentMtTeil"></p>
+            </div>
+            <div class="flex gap-1" style="flex-wrap:wrap;">
+              <button id="btnAddQuestion" class="btn btn-primary">+ প্রশ্ন যোগ</button>
+              <button id="btnPreviewTest" class="btn btn-outline">Preview</button>
+            </div>
+          </div>
+          <div id="questionList"></div>
+        </div>
+
+        <div id="view-backup" class="hidden">
+          <h1 class="page-title">Backup & Restore</h1>
+          <div class="card-grid">
+            <div class="card">
+              <h3 style="margin-bottom:0.75rem;">Export</h3>
+              <button id="btnExport" class="btn btn-primary">JSON Export</button>
+            </div>
+            <div class="card">
+              <h3 style="margin-bottom:0.75rem;">Import</h3>
+              <input type="file" id="importFile" accept=".json" class="form-control mb-2">
+              <button id="btnImport" class="btn btn-success">JSON Import</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="view-settings" class="hidden">
+          <h1 class="page-title">Settings</h1>
+          <div class="card" style="max-width:420px;">
+            <div class="form-group">
+              <label>Admin Password পরিবর্তন</label>
+              <input type="password" id="newAdminPass" class="form-control">
+            </div>
+            <button id="btnChangePass" class="btn btn-primary">সেভ</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUESTION MODAL -->
+  <div id="questionModal" class="modal-overlay">
+    <div class="modal" style="max-width:720px;">
+      <div class="modal-header">
+        <h3 id="modalTitle">প্রশ্ন যোগ / এডিট</h3>
+        <button class="modal-close" id="modalClose">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editQId">
+        <input type="hidden" id="qType">
+
+        <div class="form-group">
+          <label>প্রশ্নের টেক্সট / নির্দেশনা</label>
+          <textarea id="qText" class="form-control" placeholder="প্রশ্ন লিখুন..."></textarea>
+        </div>
+
+        <div class="form-group" id="qAudioGroup">
+          <label>অডিও (Audio)</label>
+          <input type="file" id="qAudio" accept="audio/*" class="form-control">
+          <div id="qAudioPreview" class="mt-1"></div>
+        </div>
+        <div class="form-group" id="qImageGroup">
+          <label>ছবি (Image)</label>
+          <input type="file" id="qImage" accept="image/*" class="form-control">
+          <div id="qImagePreview" class="mt-1"></div>
+        </div>
+
+        <!-- MCQ Fields (Teil 1) -->
+        <div id="mcqFields">
+          <div class="form-group"><label>Option a *</label><input type="text" id="qOptA" class="form-control" placeholder="Option a"></div>
+          <div class="form-group"><label>Option b *</label><input type="text" id="qOptB" class="form-control" placeholder="Option b"></div>
+          <div class="form-group"><label>Option c *</label><input type="text" id="qOptC" class="form-control" placeholder="Option c"></div>
+          <div class="form-group">
+            <label>সঠিক উত্তর *</label>
+            <div class="abc-admin-radios">
+              <label class="abc-admin-opt"><input type="radio" name="qMcqCorrect" value="a" checked> <span>a</span></label>
+              <label class="abc-admin-opt"><input type="radio" name="qMcqCorrect" value="b"> <span>b</span></label>
+              <label class="abc-admin-opt"><input type="radio" name="qMcqCorrect" value="c"> <span>c</span></label>
+            </div>
+            <select id="qCorrect" class="form-control hidden">
+              <option value="a">a</option><option value="b">b</option><option value="c">c</option>
+            </select>
+          </div>
+        </div>
+
+
+        <!-- MCQ Set Fields (Teil 1: description + 5 questions) -->
+        <div id="mcqSetFields" class="hidden">
+          <div class="form-group">
+            <label>ছবির নিচের টেক্সট / অতিরিক্ত নির্দেশনা (ঐচ্ছিক)</label>
+            <input type="text" id="qTextAfterImage" class="form-control" placeholder="ঐচ্ছিক টেক্সট...">
+          </div>
+          <p class="text-muted text-sm" style="margin-bottom:0.75rem;">
+            উপরে <strong>Description</strong> (প্রশ্নের টেক্সট) লিখুন। নিচে ৫টি প্রশ্ন — প্রতিটিতে আলাদা অডিও + a/b/c।
+          </p>
+          
+            <div class="jn-item-row" style="border:1px solid #e5e7eb;border-radius:10px;padding:0.85rem;margin-bottom:0.75rem;background:#fff;">
+              <div style="font-weight:700;color:#003366;margin-bottom:0.5rem;">প্রশ্ন 1</div>
+              <div style="display:flex;gap:0.5rem;align-items:center;margin-bottom:0.5rem;flex-wrap:wrap;">
+                <label style="font-size:0.85rem;font-weight:600;">নম্বর:</label>
+                <input type="text" id="mcqItemNum0" class="form-control" value="1" style="width:80px;">
+              </div>
+              <div class="form-group" style="margin-bottom:0.5rem;">
+                <label style="font-size:0.85rem;">প্রশ্নের টেক্সট (ঐচ্ছিক)</label>
+                <input type="text" id="mcqItemText0" class="form-control" placeholder="প্রশ্ন লিখুন...">
+              </div>
+              <div class="form-group" style="margin-bottom:0.5rem;">
+                <label style="font-size:0.85rem;">অডিও *</label>
+                <input type="file" id="mcqItemAudio0" accept="audio/*" class="form-control">
+                <div id="mcqItemAudioPrev0" class="mt-1"></div>
+              </div>
+              <div class="form-group" style="margin-bottom:0.35rem;"><label style="font-size:0.85rem;">Option a</label><input type="text" id="mcqItemOptA0" class="form-control" placeholder="a"></div>
+              <div class="form-group" style="margin-bottom:0.35rem;"><label style="font-size:0.85rem;">Option b</label><input type="text" id="mcqItemOptB0" class="form-control" placeholder="b"></div>
+              <div class="form-group" style="margin-bottom:0.5rem;"><label style="font-size:0.85rem;">Option c</label><input type="text" id="mcqItemOptC0" class="form-control" placeholder="c"></div>
+              <div>
+                <label style="font-size:0.85rem;font-weight:600;">সঠিক উত্তর</label>
+                <div class="abc-admin-radios" style="gap:0.5rem;margin-top:0.35rem;">
+                  <label class="abc-admin-opt" style="padding:0.4rem 0.9rem;font-size:1rem;min-width:60px;"><input type="radio" name="mcqItemCorrect0" value="a" checked> <span>a</span></label>
+                  <label class="abc-admin-opt" style="padding:0.4rem 0.9rem;font-size:1rem;min-width:60px;"><input type="radio" name="mcqItemCorrect0" value="b"> <span>b</span></label>
+                  <label class="abc-admin-opt" style="padding:0.4rem 0.9rem;font-size:1rem;min-width:60px;"><input type="radio" name="mcqItemCorrect0" value="c"> <span>c</span></label>
+                </div>
+              </div>
+            </div>
+            <div class="jn-item-row" style="border:1px solid #e5e7eb;border-radius:10px;padding:0.85rem;margin-bottom:0.75rem;background:#fff;">
+              <div style="font-weight:700;color:#003366;margin-bottom:0.5rem;">প্রশ্ন 2</div>
+              <div style="display:flex;gap:0.5rem;align-items:center;margin-bottom:0.5rem;flex-wrap:wrap;">
+                <label style="font-size:0.85rem;font-weight:600;">নম্বর:</label>
+                <input type="text" id="mcqItemNum1" class="form-control" value="2" style="width:80px;">
+              </div>
+              <div class="form-group" style="margin-bottom:0.5rem;">
+                <label style="font-size:0.85rem;">প্রশ্নের টেক্সট (ঐচ্ছিক)</label>
+                <input type="text" id="mcqItemText1" class="form-control" placeholder="প্রশ্ন লিখুন...">
+              </div>
+              <div class="form-group" style="margin-bottom:0.5rem;">
+                <label style="font-size:0.85rem;">অডিও *</label>
+                <input type="file" id="mcqItemAudio1" accept="audio/*" class="form-control">
+                <div id="mcqItemAudioPrev1" class="mt-1"></div>
+              </div>
+              <div class="form-group" style="margin-bottom:0.35rem;"><label style="font-size:0.85rem;">Option a</label><input type="text" id="mcqItemOptA1" class="form-control" placeholder="a"></div>
+              <div class="form-group" style="margin-bottom:0.35rem;"><label style="font-size:0.85rem;">Option b</label><input type="text" id="mcqItemOptB1" class="form-control" placeholder="b"></div>
+              <div class="form-group" style="margin-bottom:0.5rem;"><label style="font-size:0.85rem;">Option c</label><input type="text" id="mcqItemOptC1" class="form-control" placeholder="c"></div>
+              <div>
+                <label style="font-size:0.85rem;font-weight:600;">সঠিক উত্তর</label>
+                <div class="abc-admin-radios" style="gap:0.5rem;margin-top:0.35rem;">
+                  <label class="abc-admin-opt" style="padding:0.4rem 0.9rem;font-size:1rem;min-width:60px;"><input type="radio" name="mcqItemCorrect1" value="a" checked> <span>a</span></label>
+                  <label class="abc-admin-opt" style="padding:0.4rem 0.9rem;font-size:1rem;min-width:60px;"><input type="radio" name="mcqItemCorrect1" value="b"> <span>b</span></label>
+                  <label class="abc-admin-opt" style="padding:0.4rem 0.9rem;font-size:1rem;min-width:60px;"><input type="radio" name="mcqItemCorrect1" value="c"> <span>c</span></label>
+                </div>
+              </div>
+            </div>
+            <div class="jn-item-row" style="border:1px solid #e5e7eb;border-radius:10px;padding:0.85rem;margin-bottom:0.75rem;background:#fff;">
+              <div style="font-weight:700;color:#003366;margin-bottom:0.5rem;">প্রশ্ন 3</div>
+              <div style="display:flex;gap:0.5rem;align-items:center;margin-bottom:0.5rem;flex-wrap:wrap;">
+                <label style="font-size:0.85rem;font-weight:600;">নম্বর:</label>
+                <input type="text" id="mcqItemNum2" class="form-control" value="3" style="width:80px;">
+              </div>
+              <div class="form-group" style="margin-bottom:0.5rem;">
+                <label style="font-size:0.85rem;">প্রশ্নের টেক্সট (ঐচ্ছিক)</label>
+                <input type="text" id="mcqItemText2" class="form-control" placeholder="প্রশ্ন লিখুন...">
+              </div>
+              <div class="form-group" style="margin-bottom:0.5rem;">
+                <label style="font-size:0.85rem;">অডিও *</label>
+                <input type="file" id="mcqItemAudio2" accept="audio/*" class="form-control">
+                <div id="mcqItemAudioPrev2" class="mt-1"></div>
+              </div>
+              <div class="form-group" style="margin-bottom:0.35rem;"><label style="font-size:0.85rem;">Option a</label><input type="text" id="mcqItemOptA2" class="form-control" placeholder="a"></div>
+              <div class="form-group" style="margin-bottom:0.35rem;"><label style="font-size:0.85rem;">Option b</label><input type="text" id="mcqItemOptB2" class="form-control" placeholder="b"></div>
+              <div class="form-group" style="margin-bottom:0.5rem;"><label style="font-size:0.85rem;">Option c</label><input type="text" id="mcqItemOptC2" class="form-control" placeholder="c"></div>
+              <div>
+                <label style="font-size:0.85rem;font-weight:600;">সঠিক উত্তর</label>
+                <div class="abc-admin-radios" style="gap:0.5rem;margin-top:0.35rem;">
+                  <label class="abc-admin-opt" style="padding:0.4rem 0.9rem;font-size:1rem;min-width:60px;"><input type="radio" name="mcqItemCorrect2" value="a" checked> <span>a</span></label>
+                  <label class="abc-admin-opt" style="padding:0.4rem 0.9rem;font-size:1rem;min-width:60px;"><input type="radio" name="mcqItemCorrect2" value="b"> <span>b</span></label>
+                  <label class="abc-admin-opt" style="padding:0.4rem 0.9rem;font-size:1rem;min-width:60px;"><input type="radio" name="mcqItemCorrect2" value="c"> <span>c</span></label>
+                </div>
+              </div>
+            </div>
+            <div class="jn-item-row" style="border:1px solid #e5e7eb;border-radius:10px;padding:0.85rem;margin-bottom:0.75rem;background:#fff;">
+              <div style="font-weight:700;color:#003366;margin-bottom:0.5rem;">প্রশ্ন 4</div>
+              <div style="display:flex;gap:0.5rem;align-items:center;margin-bottom:0.5rem;flex-wrap:wrap;">
+                <label style="font-size:0.85rem;font-weight:600;">নম্বর:</label>
+                <input type="text" id="mcqItemNum3" class="form-control" value="4" style="width:80px;">
+              </div>
+              <div class="form-group" style="margin-bottom:0.5rem;">
+                <label style="font-size:0.85rem;">প্রশ্নের টেক্সট (ঐচ্ছিক)</label>
+                <input type="text" id="mcqItemText3" class="form-control" placeholder="প্রশ্ন লিখুন...">
+              </div>
+              <div class="form-group" style="margin-bottom:0.5rem;">
+                <label style="font-size:0.85rem;">অডিও *</label>
+                <input type="file" id="mcqItemAudio3" accept="audio/*" class="form-control">
+                <div id="mcqItemAudioPrev3" class="mt-1"></div>
+              </div>
+              <div class="form-group" style="margin-bottom:0.35rem;"><label style="font-size:0.85rem;">Option a</label><input type="text" id="mcqItemOptA3" class="form-control" placeholder="a"></div>
+              <div class="form-group" style="margin-bottom:0.35rem;"><label style="font-size:0.85rem;">Option b</label><input type="text" id="mcqItemOptB3" class="form-control" placeholder="b"></div>
+              <div class="form-group" style="margin-bottom:0.5rem;"><label style="font-size:0.85rem;">Option c</label><input type="text" id="mcqItemOptC3" class="form-control" placeholder="c"></div>
+              <div>
+                <label style="font-size:0.85rem;font-weight:600;">সঠিক উত্তর</label>
+                <div class="abc-admin-radios" style="gap:0.5rem;margin-top:0.35rem;">
+                  <label class="abc-admin-opt" style="padding:0.4rem 0.9rem;font-size:1rem;min-width:60px;"><input type="radio" name="mcqItemCorrect3" value="a" checked> <span>a</span></label>
+                  <label class="abc-admin-opt" style="padding:0.4rem 0.9rem;font-size:1rem;min-width:60px;"><input type="radio" name="mcqItemCorrect3" value="b"> <span>b</span></label>
+                  <label class="abc-admin-opt" style="padding:0.4rem 0.9rem;font-size:1rem;min-width:60px;"><input type="radio" name="mcqItemCorrect3" value="c"> <span>c</span></label>
+                </div>
+              </div>
+            </div>
+            <div class="jn-item-row" style="border:1px solid #e5e7eb;border-radius:10px;padding:0.85rem;margin-bottom:0.75rem;background:#fff;">
+              <div style="font-weight:700;color:#003366;margin-bottom:0.5rem;">প্রশ্ন 5</div>
+              <div style="display:flex;gap:0.5rem;align-items:center;margin-bottom:0.5rem;flex-wrap:wrap;">
+                <label style="font-size:0.85rem;font-weight:600;">নম্বর:</label>
+                <input type="text" id="mcqItemNum4" class="form-control" value="5" style="width:80px;">
+              </div>
+              <div class="form-group" style="margin-bottom:0.5rem;">
+                <label style="font-size:0.85rem;">প্রশ্নের টেক্সট (ঐচ্ছিক)</label>
+                <input type="text" id="mcqItemText4" class="form-control" placeholder="প্রশ্ন লিখুন...">
+              </div>
+              <div class="form-group" style="margin-bottom:0.5rem;">
+                <label style="font-size:0.85rem;">অডিও *</label>
+                <input type="file" id="mcqItemAudio4" accept="audio/*" class="form-control">
+                <div id="mcqItemAudioPrev4" class="mt-1"></div>
+              </div>
+              <div class="form-group" style="margin-bottom:0.35rem;"><label style="font-size:0.85rem;">Option a</label><input type="text" id="mcqItemOptA4" class="form-control" placeholder="a"></div>
+              <div class="form-group" style="margin-bottom:0.35rem;"><label style="font-size:0.85rem;">Option b</label><input type="text" id="mcqItemOptB4" class="form-control" placeholder="b"></div>
+              <div class="form-group" style="margin-bottom:0.5rem;"><label style="font-size:0.85rem;">Option c</label><input type="text" id="mcqItemOptC4" class="form-control" placeholder="c"></div>
+              <div>
+                <label style="font-size:0.85rem;font-weight:600;">সঠিক উত্তর</label>
+                <div class="abc-admin-radios" style="gap:0.5rem;margin-top:0.35rem;">
+                  <label class="abc-admin-opt" style="padding:0.4rem 0.9rem;font-size:1rem;min-width:60px;"><input type="radio" name="mcqItemCorrect4" value="a" checked> <span>a</span></label>
+                  <label class="abc-admin-opt" style="padding:0.4rem 0.9rem;font-size:1rem;min-width:60px;"><input type="radio" name="mcqItemCorrect4" value="b"> <span>b</span></label>
+                  <label class="abc-admin-opt" style="padding:0.4rem 0.9rem;font-size:1rem;min-width:60px;"><input type="radio" name="mcqItemCorrect4" value="c"> <span>c</span></label>
+                </div>
+              </div>
+            </div>
+        </div>
+
+
+        <!-- ABC Set Fields (Teil 3: 5 questions with image+audio+a/b/c) -->
+        <div id="abcSetFields" class="hidden">
+          <p class="text-muted text-sm" style="margin-bottom:0.75rem;">
+            উপরে <strong>Description</strong> লিখুন। নিচে ৫টি প্রশ্ন — প্রতিটিতে ছবি, অডিও, a/b/c।
+          </p>
+          
+            <div class="jn-item-row" style="border:1px solid #e5e7eb;border-radius:10px;padding:0.85rem;margin-bottom:0.75rem;background:#fff;">
+              <div style="font-weight:700;color:#003366;margin-bottom:0.5rem;">প্রশ্ন 1</div>
+              <div style="display:flex;gap:0.5rem;align-items:center;margin-bottom:0.5rem;flex-wrap:wrap;">
+                <label style="font-size:0.85rem;font-weight:600;">নম্বর:</label>
+                <input type="text" id="abcItemNum0" class="form-control" value="1" style="width:80px;">
+              </div>
+              <div class="form-group" style="margin-bottom:0.5rem;">
+                <label style="font-size:0.85rem;">প্রশ্নের টেক্সট (ঐচ্ছিক)</label>
+                <input type="text" id="abcItemText0" class="form-control" placeholder="প্রশ্ন লিখুন...">
+              </div>
+              <div class="form-group" style="margin-bottom:0.5rem;">
+                <label style="font-size:0.85rem;">ছবি</label>
+                <input type="file" id="abcItemImage0" accept="image/*" class="form-control">
+                <div id="abcItemImagePrev0" class="mt-1"></div>
+              </div>
+              <div class="form-group" style="margin-bottom:0.5rem;">
+                <label style="font-size:0.85rem;">অডিও</label>
+                <input type="file" id="abcItemAudio0" accept="audio/*" class="form-control">
+                <div id="abcItemAudioPrev0" class="mt-1"></div>
+              </div>
+              <div class="form-group" style="margin-bottom:0.35rem;"><label style="font-size:0.85rem;">Option a</label><input type="text" id="abcItemOptA0" class="form-control" placeholder="a"></div>
+              <div class="form-group" style="margin-bottom:0.35rem;"><label style="font-size:0.85rem;">Option b</label><input type="text" id="abcItemOptB0" class="form-control" placeholder="b"></div>
+              <div class="form-group" style="margin-bottom:0.5rem;"><label style="font-size:0.85rem;">Option c</label><input type="text" id="abcItemOptC0" class="form-control" placeholder="c"></div>
+              <div>
+                <label style="font-size:0.85rem;font-weight:600;">সঠিক উত্তর</label>
+                <div class="abc-admin-radios" style="gap:0.5rem;margin-top:0.35rem;">
+                  <label class="abc-admin-opt" style="padding:0.4rem 0.9rem;font-size:1rem;min-width:60px;"><input type="radio" name="abcItemCorrect0" value="a" checked> <span>a</span></label>
+                  <label class="abc-admin-opt" style="padding:0.4rem 0.9rem;font-size:1rem;min-width:60px;"><input type="radio" name="abcItemCorrect0" value="b"> <span>b</span></label>
+                  <label class="abc-admin-opt" style="padding:0.4rem 0.9rem;font-size:1rem;min-width:60px;"><input type="radio" name="abcItemCorrect0" value="c"> <span>c</span></label>
+                </div>
+              </div>
+            </div>
+            <div class="jn-item-row" style="border:1px solid #e5e7eb;border-radius:10px;padding:0.85rem;margin-bottom:0.75rem;background:#fff;">
+              <div style="font-weight:700;color:#003366;margin-bottom:0.5rem;">প্রশ্ন 2</div>
+              <div style="display:flex;gap:0.5rem;align-items:center;margin-bottom:0.5rem;flex-wrap:wrap;">
+                <label style="font-size:0.85rem;font-weight:600;">নম্বর:</label>
+                <input type="text" id="abcItemNum1" class="form-control" value="2" style="width:80px;">
+              </div>
+              <div class="form-group" style="margin-bottom:0.5rem;">
+                <label style="font-size:0.85rem;">প্রশ্নের টেক্সট (ঐচ্ছিক)</label>
+                <input type="text" id="abcItemText1" class="form-control" placeholder="প্রশ্ন লিখুন...">
+              </div>
+              <div class="form-group" style="margin-bottom:0.5rem;">
+                <label style="font-size:0.85rem;">ছবি</label>
+                <input type="file" id="abcItemImage1" accept="image/*" class="form-control">
+                <div id="abcItemImagePrev1" class="mt-1"></div>
+              </div>
+              <div class="form-group" style="margin-bottom:0.5rem;">
+                <label style="font-size:0.85rem;">অডিও</label>
+                <input type="file" id="abcItemAudio1" accept="audio/*" class="form-control">
+                <div id="abcItemAudioPrev1" class="mt-1"></div>
+              </div>
+              <div class="form-group" style="margin-bottom:0.35rem;"><label style="font-size:0.85rem;">Option a</label><input type="text" id="abcItemOptA1" class="form-control" placeholder="a"></div>
+              <div class="form-group" style="margin-bottom:0.35rem;"><label style="font-size:0.85rem;">Option b</label><input type="text" id="abcItemOptB1" class="form-control" placeholder="b"></div>
+              <div class="form-group" style="margin-bottom:0.5rem;"><label style="font-size:0.85rem;">Option c</label><input type="text" id="abcItemOptC1" class="form-control" placeholder="c"></div>
+              <div>
+                <label style="font-size:0.85rem;font-weight:600;">সঠিক উত্তর</label>
+                <div class="abc-admin-radios" style="gap:0.5rem;margin-top:0.35rem;">
+                  <label class="abc-admin-opt" style="padding:0.4rem 0.9rem;font-size:1rem;min-width:60px;"><input type="radio" name="abcItemCorrect1" value="a" checked> <span>a</span></label>
+                  <label class="abc-admin-opt" style="padding:0.4rem 0.9rem;font-size:1rem;min-width:60px;"><input type="radio" name="abcItemCorrect1" value="b"> <span>b</span></label>
+                  <label class="abc-admin-opt" style="padding:0.4rem 0.9rem;font-size:1rem;min-width:60px;"><input type="radio" name="abcItemCorrect1" value="c"> <span>c</span></label>
+                </div>
+              </div>
+            </div>
+            <div class="jn-item-row" style="border:1px solid #e5e7eb;border-radius:10px;padding:0.85rem;margin-bottom:0.75rem;background:#fff;">
+              <div style="font-weight:700;color:#003366;margin-bottom:0.5rem;">প্রশ্ন 3</div>
+              <div style="display:flex;gap:0.5rem;align-items:center;margin-bottom:0.5rem;flex-wrap:wrap;">
+                <label style="font-size:0.85rem;font-weight:600;">নম্বর:</label>
+                <input type="text" id="abcItemNum2" class="form-control" value="3" style="width:80px;">
+              </div>
+              <div class="form-group" style="margin-bottom:0.5rem;">
+                <label style="font-size:0.85rem;">প্রশ্নের টেক্সট (ঐচ্ছিক)</label>
+                <input type="text" id="abcItemText2" class="form-control" placeholder="প্রশ্ন লিখুন...">
+              </div>
+              <div class="form-group" style="margin-bottom:0.5rem;">
+                <label style="font-size:0.85rem;">ছবি</label>
+                <input type="file" id="abcItemImage2" accept="image/*" class="form-control">
+                <div id="abcItemImagePrev2" class="mt-1"></div>
+              </div>
+              <div class="form-group" style="margin-bottom:0.5rem;">
+                <label style="font-size:0.85rem;">অডিও</label>
+                <input type="file" id="abcItemAudio2" accept="audio/*" class="form-control">
+                <div id="abcItemAudioPrev2" class="mt-1"></div>
+              </div>
+              <div class="form-group" style="margin-bottom:0.35rem;"><label style="font-size:0.85rem;">Option a</label><input type="text" id="abcItemOptA2" class="form-control" placeholder="a"></div>
+              <div class="form-group" style="margin-bottom:0.35rem;"><label style="font-size:0.85rem;">Option b</label><input type="text" id="abcItemOptB2" class="form-control" placeholder="b"></div>
+              <div class="form-group" style="margin-bottom:0.5rem;"><label style="font-size:0.85rem;">Option c</label><input type="text" id="abcItemOptC2" class="form-control" placeholder="c"></div>
+              <div>
+                <label style="font-size:0.85rem;font-weight:600;">সঠিক উত্তর</label>
+                <div class="abc-admin-radios" style="gap:0.5rem;margin-top:0.35rem;">
+                  <label class="abc-admin-opt" style="padding:0.4rem 0.9rem;font-size:1rem;min-width:60px;"><input type="radio" name="abcItemCorrect2" value="a" checked> <span>a</span></label>
+                  <label class="abc-admin-opt" style="padding:0.4rem 0.9rem;font-size:1rem;min-width:60px;"><input type="radio" name="abcItemCorrect2" value="b"> <span>b</span></label>
+                  <label class="abc-admin-opt" style="padding:0.4rem 0.9rem;font-size:1rem;min-width:60px;"><input type="radio" name="abcItemCorrect2" value="c"> <span>c</span></label>
+                </div>
+              </div>
+            </div>
+            <div class="jn-item-row" style="border:1px solid #e5e7eb;border-radius:10px;padding:0.85rem;margin-bottom:0.75rem;background:#fff;">
+              <div style="font-weight:700;color:#003366;margin-bottom:0.5rem;">প্রশ্ন 4</div>
+              <div style="display:flex;gap:0.5rem;align-items:center;margin-bottom:0.5rem;flex-wrap:wrap;">
+                <label style="font-size:0.85rem;font-weight:600;">নম্বর:</label>
+                <input type="text" id="abcItemNum3" class="form-control" value="4" style="width:80px;">
+              </div>
+              <div class="form-group" style="margin-bottom:0.5rem;">
+                <label style="font-size:0.85rem;">প্রশ্নের টেক্সট (ঐচ্ছিক)</label>
+                <input type="text" id="abcItemText3" class="form-control" placeholder="প্রশ্ন লিখুন...">
+              </div>
+              <div class="form-group" style="margin-bottom:0.5rem;">
+                <label style="font-size:0.85rem;">ছবি</label>
+                <input type="file" id="abcItemImage3" accept="image/*" class="form-control">
+                <div id="abcItemImagePrev3" class="mt-1"></div>
+              </div>
+              <div class="form-group" style="margin-bottom:0.5rem;">
+                <label style="font-size:0.85rem;">অডিও</label>
+                <input type="file" id="abcItemAudio3" accept="audio/*" class="form-control">
+                <div id="abcItemAudioPrev3" class="mt-1"></div>
+              </div>
+              <div class="form-group" style="margin-bottom:0.35rem;"><label style="font-size:0.85rem;">Option a</label><input type="text" id="abcItemOptA3" class="form-control" placeholder="a"></div>
+              <div class="form-group" style="margin-bottom:0.35rem;"><label style="font-size:0.85rem;">Option b</label><input type="text" id="abcItemOptB3" class="form-control" placeholder="b"></div>
+              <div class="form-group" style="margin-bottom:0.5rem;"><label style="font-size:0.85rem;">Option c</label><input type="text" id="abcItemOptC3" class="form-control" placeholder="c"></div>
+              <div>
+                <label style="font-size:0.85rem;font-weight:600;">সঠিক উত্তর</label>
+                <div class="abc-admin-radios" style="gap:0.5rem;margin-top:0.35rem;">
+                  <label class="abc-admin-opt" style="padding:0.4rem 0.9rem;font-size:1rem;min-width:60px;"><input type="radio" name="abcItemCorrect3" value="a" checked> <span>a</span></label>
+                  <label class="abc-admin-opt" style="padding:0.4rem 0.9rem;font-size:1rem;min-width:60px;"><input type="radio" name="abcItemCorrect3" value="b"> <span>b</span></label>
+                  <label class="abc-admin-opt" style="padding:0.4rem 0.9rem;font-size:1rem;min-width:60px;"><input type="radio" name="abcItemCorrect3" value="c"> <span>c</span></label>
+                </div>
+              </div>
+            </div>
+            <div class="jn-item-row" style="border:1px solid #e5e7eb;border-radius:10px;padding:0.85rem;margin-bottom:0.75rem;background:#fff;">
+              <div style="font-weight:700;color:#003366;margin-bottom:0.5rem;">প্রশ্ন 5</div>
+              <div style="display:flex;gap:0.5rem;align-items:center;margin-bottom:0.5rem;flex-wrap:wrap;">
+                <label style="font-size:0.85rem;font-weight:600;">নম্বর:</label>
+                <input type="text" id="abcItemNum4" class="form-control" value="5" style="width:80px;">
+              </div>
+              <div class="form-group" style="margin-bottom:0.5rem;">
+                <label style="font-size:0.85rem;">প্রশ্নের টেক্সট (ঐচ্ছিক)</label>
+                <input type="text" id="abcItemText4" class="form-control" placeholder="প্রশ্ন লিখুন...">
+              </div>
+              <div class="form-group" style="margin-bottom:0.5rem;">
+                <label style="font-size:0.85rem;">ছবি</label>
+                <input type="file" id="abcItemImage4" accept="image/*" class="form-control">
+                <div id="abcItemImagePrev4" class="mt-1"></div>
+              </div>
+              <div class="form-group" style="margin-bottom:0.5rem;">
+                <label style="font-size:0.85rem;">অডিও</label>
+                <input type="file" id="abcItemAudio4" accept="audio/*" class="form-control">
+                <div id="abcItemAudioPrev4" class="mt-1"></div>
+              </div>
+              <div class="form-group" style="margin-bottom:0.35rem;"><label style="font-size:0.85rem;">Option a</label><input type="text" id="abcItemOptA4" class="form-control" placeholder="a"></div>
+              <div class="form-group" style="margin-bottom:0.35rem;"><label style="font-size:0.85rem;">Option b</label><input type="text" id="abcItemOptB4" class="form-control" placeholder="b"></div>
+              <div class="form-group" style="margin-bottom:0.5rem;"><label style="font-size:0.85rem;">Option c</label><input type="text" id="abcItemOptC4" class="form-control" placeholder="c"></div>
+              <div>
+                <label style="font-size:0.85rem;font-weight:600;">সঠিক উত্তর</label>
+                <div class="abc-admin-radios" style="gap:0.5rem;margin-top:0.35rem;">
+                  <label class="abc-admin-opt" style="padding:0.4rem 0.9rem;font-size:1rem;min-width:60px;"><input type="radio" name="abcItemCorrect4" value="a" checked> <span>a</span></label>
+                  <label class="abc-admin-opt" style="padding:0.4rem 0.9rem;font-size:1rem;min-width:60px;"><input type="radio" name="abcItemCorrect4" value="b"> <span>b</span></label>
+                  <label class="abc-admin-opt" style="padding:0.4rem 0.9rem;font-size:1rem;min-width:60px;"><input type="radio" name="abcItemCorrect4" value="c"> <span>c</span></label>
+                </div>
+              </div>
+            </div>
+        </div>
+
+        <!-- Matching Fields (Teil 2) -->
+        <div id="matchingFields" class="hidden">
+          <div class="form-group">
+            <label>Person নাম + সঠিক উত্তর (ছোট হাতের a–i)</label>
+            <div id="personsEditor"></div>
+            <button type="button" class="btn btn-outline btn-sm mt-1" id="btnAddPerson">+ Person</button>
+          </div>
+          <div class="form-group">
+            <label>Dropdown Options (কমা দিয়ে, ছোট হাতের অক্ষর)</label>
+            <input type="text" id="qMatchOptions" class="form-control" value="a,b,c,d,e,f,g,h,i">
+          </div>
+        </div>
+
+        <!-- Ja/Nein Fields (Teil 4) -->
+        <div id="jaNeinFields" class="hidden">
+          <div id="jaNeinSingleBlock" class="hidden">
+            <div class="form-group">
+              <label>সঠিক উত্তর (একক)</label>
+              <select id="qJaNeinCorrect" class="form-control">
+                <option value="Ja">Ja</option>
+                <option value="Nein">Nein</option>
+              </select>
+            </div>
+          </div>
+          <div id="jaNeinSetFields">
+            <div class="form-group">
+              <label>Teil 4 — ৬টি বাক্য (১ Beispiel + ৫ প্রশ্ন)</label>
+              <p class="text-muted text-sm" style="margin-bottom:0.75rem;">
+                প্রথমটি <strong>Beispiel</strong> (উদাহরণ) — পরীক্ষার্থীকে দেখানো হবে, স্কোরে গণনা হবে না।
+                বাকি ৫টির <strong>প্রশ্ন নম্বর</strong> আপনি নিজে সেট করতে পারবেন (যেমন: 16, 17, 18…)।
+              </p>
+
+            <div class="jn-item-row" style="border:1px solid #e5e7eb;border-radius:10px;padding:0.85rem;margin-bottom:0.65rem;background:#f0f7ff;">
+              <div style="font-weight:600;margin-bottom:0.4rem;color:#003366;font-size:0.9rem;">Beispiel (উদাহরণ) — স্কোর হবে না</div>
+              <input type="hidden" id="jnItemNum0" value="">
+              <input type="text" id="jnItemText0" class="form-control" placeholder="বাক্য লিখুন..." style="margin-bottom:0.5rem;">
+              <div class="abc-admin-radios" style="gap:0.5rem;">
+                <label class="abc-admin-opt" style="padding:0.45rem 1rem;font-size:1rem;min-width:70px;"><input type="radio" name="jnItemCorrect0" value="Ja" checked> <span>Ja</span></label>
+                <label class="abc-admin-opt" style="padding:0.45rem 1rem;font-size:1rem;min-width:70px;"><input type="radio" name="jnItemCorrect0" value="Nein"> <span>Nein</span></label>
+              </div>
+            </div>
+            <div class="jn-item-row" style="border:1px solid #e5e7eb;border-radius:10px;padding:0.85rem;margin-bottom:0.65rem;background:#fff;">
+              <div style="font-weight:600;margin-bottom:0.4rem;color:#003366;font-size:0.9rem;">প্রশ্ন ১</div>
+              
+              <div style="display:flex;gap:0.5rem;align-items:center;margin-bottom:0.5rem;flex-wrap:wrap;">
+                <label style="font-size:0.85rem;font-weight:600;white-space:nowrap;">প্রশ্ন নম্বর:</label>
+                <input type="text" id="jnItemNum1" class="form-control" value="16" placeholder="যেমন: 16" style="width:100px;">
+              </div>
+              <input type="text" id="jnItemText1" class="form-control" placeholder="বাক্য লিখুন..." style="margin-bottom:0.5rem;">
+              <div class="abc-admin-radios" style="gap:0.5rem;">
+                <label class="abc-admin-opt" style="padding:0.45rem 1rem;font-size:1rem;min-width:70px;"><input type="radio" name="jnItemCorrect1" value="Ja" checked> <span>Ja</span></label>
+                <label class="abc-admin-opt" style="padding:0.45rem 1rem;font-size:1rem;min-width:70px;"><input type="radio" name="jnItemCorrect1" value="Nein"> <span>Nein</span></label>
+              </div>
+            </div>
+            <div class="jn-item-row" style="border:1px solid #e5e7eb;border-radius:10px;padding:0.85rem;margin-bottom:0.65rem;background:#fff;">
+              <div style="font-weight:600;margin-bottom:0.4rem;color:#003366;font-size:0.9rem;">প্রশ্ন ২</div>
+              
+              <div style="display:flex;gap:0.5rem;align-items:center;margin-bottom:0.5rem;flex-wrap:wrap;">
+                <label style="font-size:0.85rem;font-weight:600;white-space:nowrap;">প্রশ্ন নম্বর:</label>
+                <input type="text" id="jnItemNum2" class="form-control" value="17" placeholder="যেমন: 16" style="width:100px;">
+              </div>
+              <input type="text" id="jnItemText2" class="form-control" placeholder="বাক্য লিখুন..." style="margin-bottom:0.5rem;">
+              <div class="abc-admin-radios" style="gap:0.5rem;">
+                <label class="abc-admin-opt" style="padding:0.45rem 1rem;font-size:1rem;min-width:70px;"><input type="radio" name="jnItemCorrect2" value="Ja" checked> <span>Ja</span></label>
+                <label class="abc-admin-opt" style="padding:0.45rem 1rem;font-size:1rem;min-width:70px;"><input type="radio" name="jnItemCorrect2" value="Nein"> <span>Nein</span></label>
+              </div>
+            </div>
+            <div class="jn-item-row" style="border:1px solid #e5e7eb;border-radius:10px;padding:0.85rem;margin-bottom:0.65rem;background:#fff;">
+              <div style="font-weight:600;margin-bottom:0.4rem;color:#003366;font-size:0.9rem;">প্রশ্ন ৩</div>
+              
+              <div style="display:flex;gap:0.5rem;align-items:center;margin-bottom:0.5rem;flex-wrap:wrap;">
+                <label style="font-size:0.85rem;font-weight:600;white-space:nowrap;">প্রশ্ন নম্বর:</label>
+                <input type="text" id="jnItemNum3" class="form-control" value="18" placeholder="যেমন: 16" style="width:100px;">
+              </div>
+              <input type="text" id="jnItemText3" class="form-control" placeholder="বাক্য লিখুন..." style="margin-bottom:0.5rem;">
+              <div class="abc-admin-radios" style="gap:0.5rem;">
+                <label class="abc-admin-opt" style="padding:0.45rem 1rem;font-size:1rem;min-width:70px;"><input type="radio" name="jnItemCorrect3" value="Ja" checked> <span>Ja</span></label>
+                <label class="abc-admin-opt" style="padding:0.45rem 1rem;font-size:1rem;min-width:70px;"><input type="radio" name="jnItemCorrect3" value="Nein"> <span>Nein</span></label>
+              </div>
+            </div>
+            <div class="jn-item-row" style="border:1px solid #e5e7eb;border-radius:10px;padding:0.85rem;margin-bottom:0.65rem;background:#fff;">
+              <div style="font-weight:600;margin-bottom:0.4rem;color:#003366;font-size:0.9rem;">প্রশ্ন ৪</div>
+              
+              <div style="display:flex;gap:0.5rem;align-items:center;margin-bottom:0.5rem;flex-wrap:wrap;">
+                <label style="font-size:0.85rem;font-weight:600;white-space:nowrap;">প্রশ্ন নম্বর:</label>
+                <input type="text" id="jnItemNum4" class="form-control" value="19" placeholder="যেমন: 16" style="width:100px;">
+              </div>
+              <input type="text" id="jnItemText4" class="form-control" placeholder="বাক্য লিখুন..." style="margin-bottom:0.5rem;">
+              <div class="abc-admin-radios" style="gap:0.5rem;">
+                <label class="abc-admin-opt" style="padding:0.45rem 1rem;font-size:1rem;min-width:70px;"><input type="radio" name="jnItemCorrect4" value="Ja" checked> <span>Ja</span></label>
+                <label class="abc-admin-opt" style="padding:0.45rem 1rem;font-size:1rem;min-width:70px;"><input type="radio" name="jnItemCorrect4" value="Nein"> <span>Nein</span></label>
+              </div>
+            </div>
+            <div class="jn-item-row" style="border:1px solid #e5e7eb;border-radius:10px;padding:0.85rem;margin-bottom:0.65rem;background:#fff;">
+              <div style="font-weight:600;margin-bottom:0.4rem;color:#003366;font-size:0.9rem;">প্রশ্ন ৫</div>
+              
+              <div style="display:flex;gap:0.5rem;align-items:center;margin-bottom:0.5rem;flex-wrap:wrap;">
+                <label style="font-size:0.85rem;font-weight:600;white-space:nowrap;">প্রশ্ন নম্বর:</label>
+                <input type="text" id="jnItemNum5" class="form-control" value="20" placeholder="যেমন: 16" style="width:100px;">
+              </div>
+              <input type="text" id="jnItemText5" class="form-control" placeholder="বাক্য লিখুন..." style="margin-bottom:0.5rem;">
+              <div class="abc-admin-radios" style="gap:0.5rem;">
+                <label class="abc-admin-opt" style="padding:0.45rem 1rem;font-size:1rem;min-width:70px;"><input type="radio" name="jnItemCorrect5" value="Ja" checked> <span>Ja</span></label>
+                <label class="abc-admin-opt" style="padding:0.45rem 1rem;font-size:1rem;min-width:70px;"><input type="radio" name="jnItemCorrect5" value="Nein"> <span>Nein</span></label>
+              </div>
+            </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ABC Fields (Teil 3) -->
+        <div id="abcFields" class="hidden">
+          <div class="form-group">
+            <label>সঠিক উত্তর নির্বাচন করুন * (a / b / c)</label>
+            <div class="abc-admin-radios">
+              <label class="abc-admin-opt"><input type="radio" name="qAbcCorrect" value="a" checked> <span>a</span></label>
+              <label class="abc-admin-opt"><input type="radio" name="qAbcCorrect" value="b"> <span>b</span></label>
+              <label class="abc-admin-opt"><input type="radio" name="qAbcCorrect" value="c"> <span>c</span></label>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Audio Play Limit</label>
+          <select id="qPlayLimit" class="form-control">
+            <option value="1">১ বার</option>
+            <option value="2">২ বার</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>ব্যাখ্যা</label>
+          <textarea id="qExplanation" class="form-control"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" id="modalCancel">Cancel</button>
+        <button class="btn btn-primary" id="modalSave">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="mtModal" class="modal-overlay">
+    <div class="modal" style="max-width:400px;">
+      <div class="modal-header">
+        <h3>নতুন Modelltest</h3>
+        <button class="modal-close" id="mtModalClose">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>শিরোনাম</label>
+          <input type="text" id="mtTitle" class="form-control" placeholder="Modelltest 01">
+        </div>
+        <p class="text-muted text-sm" id="mtModalTeilInfo"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" id="mtModalCancel">Cancel</button>
+        <button class="btn btn-primary" id="mtModalSave">তৈরি করুন</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container" style="text-align:center;padding:1rem;">
+      <p class="text-sm text-muted">© 2026 · Developed by <strong>জাহিদুল হক</strong></p>
+    </div>
+  </footer>
+
+  <script src="js/storage.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
